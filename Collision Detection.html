@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Collision Detection</title>
+</head>
+<body>
+    <canvas>
+
+    </canvas>
+
+    <script>
+       var canvas = document.querySelector('canvas');
+       
+       //Size of canvas
+       canvas.height = innerHeight;   // OR = window.innerHeight
+       canvas.width  = innerWidth;      //OR = window.innerWidth
+
+       let ctx = canvas.getContext('2d');
+
+       //Utility functions
+  
+        function distanceBtw(x1, x2, y1, y2) {  //func tcalculates dist btw 2 objects
+         xDist = x1 - x2;
+         yDist = y1 - y2;
+         //the final distance is absolute
+         return Math.sqrt(Math.pow(xDist, 2) + Math.pow(yDist, 2));
+        }
+        
+        function randomNum(startNum, endNum){
+            return Math.floor(Math.random() * (endNum - startNum + 1)) + startNum;
+        }
+        
+        //Functions used to create the bouncing effect when circles touch (change their velocities)
+        //Stp.1 rotate the two circles touching to be on the 1 axis and get rotated velocities
+        //Stp.2 find a way around to apply this equation  v1 = [u1(m1-m2) + 2(m2 * u2)] / (m1 + m2)
+        //                                                v2 = [u2(m2-m1) + 2(m2 * u1)] / (m1 + m2)
+        //Note that this whole equation occurs on 1 axis since we have 2 velocity components; x and y
+        
+        //Rotate function rotates 
+        function rotate(velocity, angle) {
+         const rotatedVelocities = {
+             x: velocity.x * Math.cos(angle) - velocity.y * Math.sin(angle),
+             y: velocity.x * Math.sin(angle) + velocity.y * Math.cos(angle)
+            };
+         return rotatedVelocities;}
+
+        //Resolve collision function
+        function resolveCollision(particle1, particle2){
+            //diff in velocities
+            const dxDiff = particle1.velocity.x - particle2.velocity.x;
+            const dyDiff = particle1.velocity.y - particle2.velocity.y;
+
+            //diff in distance
+            const xDistance = particle2.x - particle1.x;
+            const yDistance = particle2.y - particle1.y;
+
+            //Prevent overlaping of particles
+            if(dxDiff * xDistance + dyDiff * yDistance >= 0){
+
+                //Grab the -(center angle) btw colliding particles
+                const angle = -(Math.atan2(yDistance, xDistance));
+
+                //mass is not realy needed but since following the equation we store mass in a var
+                const m1 = particle1.mass;
+                const m2 = particle2.mass;
+                
+                //Velocity before collision(rotated to lie on the x-axis)
+                let u1 = rotate(particle1.velocity, angle);
+                let u2 = rotate(particle2.velocity, angle);
+                //Note that u1, u2 and ---.velocity are all objects not variables
+
+                //velocity after collision (on the x-axis, thus the whole equation occurs on the x component)
+                let v1 = {x: (u1.x * (m1 - m2) + 2 * (m2 * u2.x)) / (m1 + m2),
+                    y: u1.y};
+                let v2 = {x: (u2.x * (m2 - m1) + 2 * (m2 * u1.x)) / (m1 + m2),
+                    y: u2.y};
+                
+                //Rotating angles back
+                let v1Final = rotate(v1, -angle)
+                let v2Final = rotate(v2, -angle)
+
+                //Swaping the new velocity object values
+                particle1.velocity.x = v1Final.x;
+                particle1.velocity.y = v1Final.y;
+
+                particle2.velocity.x = v2Final.x;
+                particle2.velocity.y = v2Final.y;
+            }
+
+        }
+
+       //Event Listeners
+        window.addEventListener('resize', (event) => {
+         canvas.width = innerWidth;
+         canvas.height = innerHeight;
+
+         init()   //call this func the create the circle properties again when we resize
+         animation()    //call this function to draw the circles again when we resize the window
+        })
+
+       const mousey = {
+        x: undefined , y :undefined};
+       
+       window.addEventListener('mousemove', (event) =>{
+        //Getting mouse coordinates
+        mousey.x = event.clientX ;    //OR event.x
+        mousey.y = event.clientY ;    //OR event.y
+       })
+       
+       //Color Array
+       let colorArray = ['#488edf', '#73e086', '#dff0b0', '#eccdec', '#faaa4e']
+    
+       //Creating Constructor function
+       function Circle(x, y, radius){
+        this.randColor = colorArray[randomNum(0, colorArray.length  - 1)]; //indexes start counting from 0
+        this.x = x;
+        this.y = y;
+        this.radius = radius;
+        this.velocity = {
+        x : Math.random() - 0.5,
+        y: Math.random() - 0.5};
+        this.mass = 1;
+        this.opacity = 0;
+
+        this.drawCircle = () => {
+            ctx.beginPath();    //separates previous 2d object from the circle
+            ctx.arc(this.x, this.y, this.radius, 0,Math.PI * 2, false)
+            ctx.save();         //Saves the current state of the canvas
+            ctx.globalAlpha = this.opacity  //changes the color opacity of the whole canvas
+            ctx.fillStyle = this.randColor;
+            ctx.fill()          //initiating fill
+            ctx.restore()        //restores back the saved state of the canvas, thus only the fill opcaity is changed
+            ctx.strokeStyle = this.randColor;
+            ctx.stroke()        //initiating stroke 
+            ctx.closePath();    //((optional) separates present 2d object from the next
+        }
+
+        this.update = circleArray => {
+            //Adding some velocity to our circles
+            this.x += this.velocity.x;
+            this.y += this.velocity.y;
+            
+            //make sure they dont leave the boundries
+            if(this.x + this.radius > innerWidth || this.x - this.radius < 0){
+                this.velocity.x = -this.velocity.x
+            }
+            if(this.y + this.radius > innerHeight|| this.y - this.radius < 0){
+                this.velocity.y = -this.velocity.y
+            }
+
+            for(i = 0; i < circleArray.length; i++){
+                if(this === circleArray[i]) continue;
+                if(distanceBtw(this.x, circleArray[i].x, this.y, circleArray[i].y) 
+                  - this.radius * 2 <= 0){
+                    resolveCollision(this, circleArray[i]);
+                }
+            }
+            
+            //Create mouse hover effect
+            if(distanceBtw(this.x, mousey.x, this.y, mousey.y) < 120 
+                && this.opacity < 0.4){   
+                    this.opacity += 0.02    //causes the circles to increase the op upto 0.4 within the cursor range
+            } else if(this.opacity > 0){
+                this.opacity -= 0.02    //to counter the above effect
+
+                //this will sometimes return off values so we set the opacity to a max limit
+                this.opacity = Math.max(0, this.opacity)
+            }
+            this.drawCircle()
+        }
+       }
+       
+       let circleArray = [];
+       
+       //Drawing Circles on Canvas
+       function init(){
+        circleArray = [];
+        //Create a loop that stores circle values
+        for (let i = 0; i < 200; i++){
+            radius = 20
+            let x = randomNum(radius, canvas.width - radius)
+            let y = randomNum(radius, canvas.height - radius)
+
+            
+            //Make sure the circles don't spawn on each other when there are more than 1 (!== 0)
+            //If the circles are too big
+            if(i !== 0){
+              //Create a loop that loops until circles are spawned away from each
+              for(let h = 0; h < circleArray.length; h++){  //looping through previous circles in array 
+                //create if statement with condition if distace btw circles < 0
+                if(distanceBtw(circleArray[h].x, x, circleArray[h].y, y) - radius * 2 < 0){
+                    x = randomNum(radius, canvas.width - radius)
+                    y = randomNum(radius, canvas.height - radius)
+                
+                  h = -1;  //restart the loop until condition is false  (h =-1 => h++ => h =0)
+                }
+              }  
+            }
+
+            let circle = new Circle(x, y, radius)
+            circleArray.push(circle)
+           
+        }
+
+       }
+
+       function animation(){
+        requestAnimationFrame(animation)
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        //Loops through circle array and draw all circles
+        circleArray.forEach((value, index) => {
+          value.update(circleArray);
+         
+         })
+        }
+
+       init()
+       animation()
+    </script>
+</body>
+</html>

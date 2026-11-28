@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <canvas></canvas>
+
+    <script>
+
+let canvas = document.querySelector("canvas");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let ctx = canvas.getContext('2d');
+
+
+const mousey = {
+x: innerWidth / 2,
+y: innerHeight / 2
+}
+
+
+// Event Listeners
+addEventListener('mousemove', (event) => {
+mousey.x = event.x
+mousey.y = event.y
+})
+
+addEventListener('resize', () => {
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+init()
+})
+//Distance between two circles
+function getDistance(x1, x2, y1, y2) {
+let xDistance = x2 - x1;
+let yDistance = y2 - y1;
+//This function uses the pythagorean theorem to calculate the distance btw the centers of the 2 circles 
+return Math.sqrt(Math.pow(xDistance , 2) + Math.pow(yDistance , 2));
+//
+//Math.sqrt finds the square root and Math.pow doubles the exponential by a specified number
+}
+
+
+function Square (x, y, width, color) {
+    this.x = x
+    this.y = y
+    this.width = width
+    this.color = color
+
+this.draw = () => {
+    ctx.beginPath();
+    ctx.fillRect(this.x, this.y, this.width, this.width)
+    ctx.fillStyle = this.color
+    ctx.fill()
+    ctx.closePath()
+}
+
+this.touchingSquare = () => {
+    this.draw()
+}
+}
+
+let square1;
+let square2;
+//Declare square in init
+function init() {
+square1 = new Square(innerWidth / 2, innerHeight / 2, 200, 'aqua');
+square2 = new Square(mousey.x, mousey.y, 50, 'red'); 
+
+return square1, square2;
+}
+
+// Animation Loop
+function animate() {
+requestAnimationFrame(animate)
+ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+square1.touchingSquare();
+square2.touchingSquare();
+//we define mousey.x and mousey.y so that the animate function loops the circle to move in the mouse's direction
+square2.x = mousey.x;
+square2.y = mousey.y;
+// objects.forEach(object => {
+//  object.update()
+// })
+
+//Create collision effect
+if(square2.x + square2.width >= square1.x &&
+     square2.x <= square1.x + square1.width &&
+     square2.y + square2.width >= square1.y &&
+     square2.y <= square1.y + square1.width){
+        square2.color = '#4e0f0f';
+        square1.color = 'brown';
+} else{
+square2.color = 'red';
+square1.color = 'black';
+}
+}
+
+init()
+animate()
+    </script>
+</body>
+</html>

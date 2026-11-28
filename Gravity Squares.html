@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gravity Squares</title>
+    <style >
+      #canvas2{
+        border: 1px solid #062125;
+      }
+    </style>
+</head>
+<body>
+    <canvas  id="canvas2"></canvas>
+
+    <script>
+  let canvas = document.getElementById("canvas2");
+  
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  let ctx = canvas.getContext("2d");
+window.addEventListener('resize', () => {
+  initial();
+})
+
+  let squareColor = ['red', 'blue', 'yellow', 'black', 'green'];
+
+  let width = Math.floor(Math.random() * 80) + 2;
+  let squareRadius = (width / 2) * 2;
+  let x = Math.random() * innerWidth ;
+  let y = Math.random() * innerHeight - squareRadius;
+  let dx = Math.random() - 0.5;
+  let dy = 2;
+  let friction = 0.99;
+  let height = width;
+
+  console.log(width)
+  console.log(squareRadius)
+
+  function Squares (x, y, dx, dy, width, height, squareRadius) {
+   this.x = x - 30;
+   this.y = y;  
+   this.dx = dx * 2;
+   this.dy = dy;
+   this.width = width;
+   this.height = height;
+   this.friction = friction;
+   this.fill = squareColor[Math.floor(Math.random() * squareColor.length)];
+   this.squareRadius = squareRadius;
+   
+   this.drawSquare = () => {
+   ctx.fillStyle = this.fill;
+   ctx.fillRect(this.x, this.y, this.width, this.height)
+
+   }
+
+   this.fallingSquare = () => {
+    this.y += this.dy;
+    this.x += this.dx;
+
+    if(this.y + this.squareRadius > innerHeight) {
+      this.dy = -this.dy * this.friction;
+    } else{
+      this.dy ++;           
+    }
+    
+    if(this.x + this.squareRadius + this.dx > canvas.width ||
+       this.x <= 0){
+      this.dx = -this.dx;
+    }
+    
+    this.drawSquare();
+   }
+  }
+  
+
+  let squareArray = [];
+
+  function initial () {
+    squareArray = [];
+    for (let i = 0; i < 100; i++){
+      function randomNum(startNum, endNum){
+            return Math.floor(Math.random() * (endNum - startNum + 1)) + startNum;
+        }
+    width = randomNum(10, 80)
+    squareRadius = (width / 2) * 2;
+    x = randomNum(squareRadius, innerWidth - squareRadius) 
+    y = randomNum(squareRadius, innerHeight - (squareRadius * 2))
+    dx = randomNum(-0.5, 0.5)
+    dy = 2;
+    friction = 0.99;
+    height = width;
+  
+    Square = new Squares(x, y, dx, dy, width, height, squareRadius);
+
+    squareArray.push(Square);
+  }
+
+  }
+
+
+  function animate (){
+    requestAnimationFrame(animate);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    squareArray.forEach((value, index) => {
+     squareArray[index].fallingSquare();
+    })
+  
+  }
+ 
+  initial()
+  animate();
+    </script>
+</body>
+</html>

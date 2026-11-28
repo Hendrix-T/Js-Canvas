@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <canvas></canvas>
+
+    <script>
+
+//Creating a circular particle motion effect
+
+const canvas = document.querySelector('canvas')
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let ctx = canvas.getContext('2d');
+
+//Utility Functions
+function randomInt(startNum, endNum){
+     return Math.floor(Math.random() * (endNum - startNum + 1)) + startNum;
+ }
+
+const mousey = {
+x: innerWidth / 2,
+y: innerHeight / 2
+}
+
+
+// Event Listeners
+addEventListener('mousemove', (event) => {
+mousey.x = event.x
+mousey.y = event.y
+})
+
+addEventListener('resize', () => {
+canvas.width = innerWidth
+canvas.height = innerHeight
+
+init()
+animate()
+})
+
+let colorArray = ['#488edf', '#73e086', '#dff0b0', '#eccdec', '#faaa4e']
+
+
+function Particle (x, y) {
+    this.x = x
+    this.y = y
+    this.lineWidth = randomInt(2, 8)
+    this.color = colorArray[randomInt(0, colorArray.length -1)];
+    this.radians = Math.random() * Math.PI * 2   //enable the particles to spawn anywhere from 0 to the end of the revolution
+    this.velocity = 0.05
+    this.dfromcenter = randomInt(50, 150);
+    this.prevMousePostion = {x: x, y: y}
+
+    this.draw = oldLineStartPoint => {
+        //We will be using lines instead of circles or rects
+        ctx.beginPath();
+        ctx.strokeStyle = this.color
+        ctx.lineWidth = this.lineWidth;
+        //set the line to start from the original this.x and this.y
+        ctx.moveTo(oldLineStartPoint.x, oldLineStartPoint.y);  
+        //set the line to move toward the modified this.x and this.y
+        ctx.lineTo(this.x, this.y)
+        ctx.stroke()
+        ctx.closePath();
+    }
+
+this.update = () => {
+    let oldLineStartPoint = {
+        x: this.x,
+        y: this.y }
+
+    //Create circular motion
+    //we need to find the cos(x) and sin(y) cordinates to make the particle move circularly
+    //cos and sin return a value from -1 => 1 depending on the radian or angle
+    
+    //Move points over time
+    this.radians += this.velocity
+
+    //Create smooth drag effect
+    //get distance between each x and y co0rds and * 5% to slow down the movement of particles following the cursor
+    this.prevMousePostion.x +=
+            (mousey.x - this.prevMousePostion.x) * 0.05
+    this.prevMousePostion.y += 
+            (mousey.y - this.prevMousePostion.y) * 0.05
+
+    //Circular motion
+    this.x = this.prevMousePostion.x + Math.cos(this.radians) * //we add the cos angle to the previos mouse x coord
+        this.dfromcenter   
+        //set thesame random dfrom center for bot y and x so the circles don't move absurdly
+    this.y = this.prevMousePostion.y + Math.sin(this.radians) * 
+        this.dfromcenter                               //we add the sin angle to the previous mouse y cord
+    
+
+
+
+    this.draw(oldLineStartPoint)
+}
+}
+
+// Implementation
+let particleArray;
+function init() {
+  particleArray = []
+
+  for (let i = 0; i < 80; i++) {
+    let x =  innerWidth / 2
+    let y =  innerHeight / 2
+
+    particleArray.push(new Particle(x, y))
+  }
+}
+
+// Animation Loop
+function animate() {
+  requestAnimationFrame(animate)
+  //instead of clearing out canvas on every animation loop we can use a more smooth effect
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+
+  particleArray.forEach(element => {
+    element.update()
+  });
+}
+
+init()
+animate()
+    </script>
+</body>
+</html>
